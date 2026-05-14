@@ -1,0 +1,1 @@
+/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/launch/demo_poc_mapping.launch.py

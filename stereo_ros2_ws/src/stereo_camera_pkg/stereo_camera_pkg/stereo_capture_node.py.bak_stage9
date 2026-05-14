@@ -1,0 +1,433 @@
+#!/usr/bin/env python3
+
+import copy
+import os
+from typing import Any, List, Optional, Tuple
+
+import cv2
+import yaml
+
+import rclpy
+from rclpy.node import Node
+
+from cv_bridge import CvBridge
+from sensor_msgs.msg import CameraInfo, Image
+
+try:
+    from ament_index_python.packages import get_package_share_directory
+except Exception:
+    get_package_share_directory = None
+
+
+class StereoCaptureNode(Node):
+    def __init__(self):
+        super().__init__("stereo_capture_node")
+
+        self.declare_parameter("left_camera_index", 0)
+        self.declare_parameter("right_camera_index", 1)
+        self.declare_parameter("width", 640)
+        self.declare_parameter("height", 480)
+        self.declare_parameter("fps", 30.0)
+        self.declare_parameter("frame_id_left", "left_camera_optical_frame")
+        self.declare_parameter("frame_id_right", "right_camera_optical_frame")
+        self.declare_parameter("calibration_file", "config/stereo_calibration.yaml")
+
+        self.left_camera_index = int(self.get_parameter("left_camera_index").value)
+        self.right_camera_index = int(self.get_parameter("right_camera_index").value)
+        self.width = int(self.get_parameter("width").value)
+        self.height = int(self.get_parameter("height").value)
+        self.fps = float(self.get_parameter("fps").value)
+        self.frame_id_left = str(self.get_parameter("frame_id_left").value)
+        self.frame_id_right = str(self.get_parameter("frame_id_right").value)
+        self.calibration_file = str(self.get_parameter("calibration_file").value)
+
+        self.bridge = CvBridge()
+
+        self.left_image_pub = self.create_publisher(
+            Image,
+            "/stereo/left/image_raw",
+            10,
+        )
+        self.right_image_pub = self.create_publisher(
+            Image,
+            "/stereo/right/image_raw",
+            10,
+        )
+        self.left_info_pub = self.create_publisher(
+            CameraInfo,
+            "/stereo/left/camera_info",
+            10,
+        )
+        self.right_info_pub = self.create_publisher(
+            CameraInfo,
+            "/stereo/right/camera_info",
+            10,
+        )
+
+        self.cap_left = cv2.VideoCapture(self.left_camera_index, cv2.CAP_V4L2)
+        self.cap_right = cv2.VideoCapture(self.right_camera_index, cv2.CAP_V4L2)
+
+        if not self.cap_left.isOpened():
+            raise RuntimeError(
+                f"Cannot open left camera index={self.left_camera_index}"
+            )
+
+        if not self.cap_right.isOpened():
+            raise RuntimeError(
+                f"Cannot open right camera index={self.right_camera_index}"
+            )
+
+        self._configure_camera(self.cap_left, "left")
+        self._configure_camera(self.cap_right, "right")
+
+        self.left_camera_info_template, self.right_camera_info_template = (
+            self._load_camera_info_templates()
+        )
+
+        timer_period = 1.0 / max(self.fps, 1.0)
+        self.timer = self.create_timer(timer_period, self.timer_callback)
+
+        self.read_fail_count = 0
+
+        self.get_logger().info("Stereo capture node started.")
+        self.get_logger().info(
+            f"Left camera index={self.left_camera_index}, "
+            f"right camera index={self.right_camera_index}"
+        )
+        self.get_logger().info(
+            f"Requested capture size={self.width}x{self.height}, fps={self.fps}"
+        )
+        self.get_logger().info(
+            f"Frame IDs: left='{self.frame_id_left}', right='{self.frame_id_right}'"
+        )
+
+    def _configure_camera(self, cap: cv2.VideoCapture, name: str) -> None:
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, float(self.width))
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, float(self.height))
+        cap.set(cv2.CAP_PROP_FPS, float(self.fps))
+
+        actual_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        actual_height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        actual_fps = cap.get(cv2.CAP_PROP_FPS)
+
+        self.get_logger().info(
+            f"{name} camera configured: "
+            f"actual_width={actual_width}, "
+            f"actual_height={actual_height}, "
+            f"actual_fps={actual_fps:.2f}"
+        )
+
+    def _resolve_calibration_file(self, calibration_file: str) -> Tuple[Optional[str], List[str]]:
+        expanded = os.path.expandvars(os.path.expanduser(calibration_file))
+
+        checked_paths: List[str] = []
+
+        if os.path.isabs(expanded):
+            checked_paths.append(expanded)
+            if os.path.exists(expanded):
+                return expanded, checked_paths
+            return None, checked_paths
+
+        cwd_candidate = os.path.abspath(expanded)
+        checked_paths.append(cwd_candidate)
+        if os.path.exists(cwd_candidate):
+            return cwd_candidate, checked_paths
+
+        source_package_root = os.path.dirname(
+            os.path.dirname(os.path.abspath(__file__))
+        )
+        source_candidate = os.path.join(source_package_root, expanded)
+        checked_paths.append(source_candidate)
+        if os.path.exists(source_candidate):
+            return source_candidate, checked_paths
+
+        if get_package_share_directory is not None:
+            try:
+                share_dir = get_package_share_directory("stereo_camera_pkg")
+                share_candidate = os.path.join(share_dir, expanded)
+                checked_paths.append(share_candidate)
+                if os.path.exists(share_candidate):
+                    return share_candidate, checked_paths
+            except Exception as exc:
+                self.get_logger().debug(
+                    f"Could not resolve package share directory: {exc}"
+                )
+
+        home_candidate = os.path.expanduser(
+            os.path.join(
+                "~",
+                "Stereo_ROS2",
+                "stereo_ros2_ws",
+                "src",
+                "stereo_camera_pkg",
+                expanded,
+            )
+        )
+        checked_paths.append(home_candidate)
+        if os.path.exists(home_candidate):
+            return home_candidate, checked_paths
+
+        return None, checked_paths
+
+    def _load_camera_info_templates(self) -> Tuple[CameraInfo, CameraInfo]:
+        calibration_path, checked_paths = self._resolve_calibration_file(
+            self.calibration_file
+        )
+
+        if calibration_path is None:
+            self.get_logger().warn(
+                "Calibration file was not found. "
+                "Falling back to temporary Stage 1 CameraInfo."
+            )
+            self.get_logger().warn(
+                "Checked calibration paths:\n  " + "\n  ".join(checked_paths)
+            )
+            return self._make_fallback_camera_info(), self._make_fallback_camera_info()
+
+        try:
+            with open(calibration_path, "r", encoding="utf-8") as f:
+                data = yaml.safe_load(f)
+
+            if data is None:
+                raise ValueError("Calibration YAML is empty.")
+
+            required_keys = [
+                "image_width",
+                "image_height",
+                "left_camera_matrix",
+                "right_camera_matrix",
+                "left_distortion",
+                "right_distortion",
+                "R1",
+                "R2",
+                "P1",
+                "P2",
+            ]
+
+            missing_keys = [key for key in required_keys if key not in data]
+            if missing_keys:
+                raise KeyError(
+                    "Missing required calibration keys: "
+                    + ", ".join(missing_keys)
+                )
+
+            image_width = int(data["image_width"])
+            image_height = int(data["image_height"])
+
+            left_info = self._make_calibrated_camera_info(
+                image_width=image_width,
+                image_height=image_height,
+                camera_matrix=data["left_camera_matrix"],
+                distortion=data["left_distortion"],
+                rectification=data["R1"],
+                projection=data["P1"],
+                camera_name="left",
+            )
+
+            right_info = self._make_calibrated_camera_info(
+                image_width=image_width,
+                image_height=image_height,
+                camera_matrix=data["right_camera_matrix"],
+                distortion=data["right_distortion"],
+                rectification=data["R2"],
+                projection=data["P2"],
+                camera_name="right",
+            )
+
+            self.get_logger().info(
+                f"Loaded stereo calibration successfully: {calibration_path}"
+            )
+            self.get_logger().info(
+                f"Calibration image size: {image_width}x{image_height}"
+            )
+
+            if image_width != self.width or image_height != self.height:
+                self.get_logger().warn(
+                    "Capture size differs from calibration image size. "
+                    f"Capture={self.width}x{self.height}, "
+                    f"calibration={image_width}x{image_height}. "
+                    "For correct downstream stereo processing, use the same size."
+                )
+
+            return left_info, right_info
+
+        except Exception as exc:
+            self.get_logger().warn(
+                f"Failed to load calibration file '{calibration_path}': {exc}"
+            )
+            self.get_logger().warn(
+                "Falling back to temporary Stage 1 CameraInfo."
+            )
+            return self._make_fallback_camera_info(), self._make_fallback_camera_info()
+
+    def _flatten_yaml_array(self, value: Any) -> List[float]:
+        if isinstance(value, dict):
+            if "data" in value:
+                value = value["data"]
+            else:
+                raise ValueError(
+                    f"Unsupported YAML matrix dict format. Keys={list(value.keys())}"
+                )
+
+        if isinstance(value, (list, tuple)):
+            flattened: List[float] = []
+            for item in value:
+                flattened.extend(self._flatten_yaml_array(item))
+            return flattened
+
+        return [float(value)]
+
+    def _require_length(
+        self,
+        values: List[float],
+        name: str,
+        expected_length: int,
+    ) -> List[float]:
+        if len(values) != expected_length:
+            raise ValueError(
+                f"{name} must have {expected_length} values, got {len(values)}"
+            )
+        return values
+
+    def _make_calibrated_camera_info(
+        self,
+        image_width: int,
+        image_height: int,
+        camera_matrix: Any,
+        distortion: Any,
+        rectification: Any,
+        projection: Any,
+        camera_name: str,
+    ) -> CameraInfo:
+        info = CameraInfo()
+
+        info.width = image_width
+        info.height = image_height
+        info.distortion_model = "plumb_bob"
+
+        info.k = self._require_length(
+            self._flatten_yaml_array(camera_matrix),
+            f"{camera_name} camera matrix K",
+            9,
+        )
+
+        info.d = self._flatten_yaml_array(distortion)
+
+        if len(info.d) == 0:
+            raise ValueError(f"{camera_name} distortion D is empty")
+
+        info.r = self._require_length(
+            self._flatten_yaml_array(rectification),
+            f"{camera_name} rectification matrix R",
+            9,
+        )
+
+        info.p = self._require_length(
+            self._flatten_yaml_array(projection),
+            f"{camera_name} projection matrix P",
+            12,
+        )
+
+        return info
+
+    def _make_fallback_camera_info(self) -> CameraInfo:
+        info = CameraInfo()
+
+        info.width = self.width
+        info.height = self.height
+        info.distortion_model = "plumb_bob"
+
+        info.k = [
+            1.0, 0.0, 0.0,
+            0.0, 1.0, 0.0,
+            0.0, 0.0, 1.0,
+        ]
+
+        info.d = [0.0, 0.0, 0.0, 0.0, 0.0]
+
+        info.r = [
+            1.0, 0.0, 0.0,
+            0.0, 1.0, 0.0,
+            0.0, 0.0, 1.0,
+        ]
+
+        info.p = [
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+        ]
+
+        return info
+
+    def timer_callback(self) -> None:
+        ret_left, frame_left = self.cap_left.read()
+        ret_right, frame_right = self.cap_right.read()
+
+        if not ret_left or frame_left is None or not ret_right or frame_right is None:
+            self.read_fail_count += 1
+            if self.read_fail_count == 1 or self.read_fail_count % 60 == 0:
+                self.get_logger().warn(
+                    "Failed to read stereo frames. "
+                    f"ret_left={ret_left}, ret_right={ret_right}, "
+                    f"fail_count={self.read_fail_count}"
+                )
+            return
+
+        self.read_fail_count = 0
+
+        stamp = self.get_clock().now().to_msg()
+
+        left_image_msg = self.bridge.cv2_to_imgmsg(frame_left, encoding="bgr8")
+        right_image_msg = self.bridge.cv2_to_imgmsg(frame_right, encoding="bgr8")
+
+        left_image_msg.header.stamp = stamp
+        left_image_msg.header.frame_id = self.frame_id_left
+
+        right_image_msg.header.stamp = stamp
+        right_image_msg.header.frame_id = self.frame_id_right
+
+        left_info_msg = copy.deepcopy(self.left_camera_info_template)
+        right_info_msg = copy.deepcopy(self.right_camera_info_template)
+
+        left_info_msg.header.stamp = stamp
+        left_info_msg.header.frame_id = self.frame_id_left
+
+        right_info_msg.header.stamp = stamp
+        right_info_msg.header.frame_id = self.frame_id_right
+
+        self.left_image_pub.publish(left_image_msg)
+        self.right_image_pub.publish(right_image_msg)
+        self.left_info_pub.publish(left_info_msg)
+        self.right_info_pub.publish(right_info_msg)
+
+    def destroy_node(self) -> bool:
+        if hasattr(self, "cap_left") and self.cap_left is not None:
+            self.cap_left.release()
+
+        if hasattr(self, "cap_right") and self.cap_right is not None:
+            self.cap_right.release()
+
+        self.get_logger().info("Released stereo cameras.")
+        return super().destroy_node()
+
+
+def main(args=None):
+    rclpy.init(args=args)
+
+    node = None
+
+    try:
+        node = StereoCaptureNode()
+        rclpy.spin(node)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if node is not None:
+            node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
+
+
+if __name__ == "__main__":
+    main()

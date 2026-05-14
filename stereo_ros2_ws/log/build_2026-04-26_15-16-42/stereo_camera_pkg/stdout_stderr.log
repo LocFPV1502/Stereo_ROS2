@@ -1,0 +1,20 @@
+running develop
+running egg_info
+writing stereo_camera_pkg.egg-info/PKG-INFO
+writing dependency_links to stereo_camera_pkg.egg-info/dependency_links.txt
+writing entry points to stereo_camera_pkg.egg-info/entry_points.txt
+writing requirements to stereo_camera_pkg.egg-info/requires.txt
+writing top-level names to stereo_camera_pkg.egg-info/top_level.txt
+reading manifest file 'stereo_camera_pkg.egg-info/SOURCES.txt'
+writing manifest file 'stereo_camera_pkg.egg-info/SOURCES.txt'
+running build_ext
+Creating /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/python3.10/site-packages/stereo-camera-pkg.egg-link (link to .)
+Installing stereo_capture_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+Installing stereo_disparity_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+Installing stereo_pointcloud_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+Installing stereo_rectify_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+
+Installed /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg
+running symlink_data
+creating /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/share/stereo_camera_pkg/docs
+symbolically linking /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/docs/stage11_export_mesh_workflow.md -> /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/share/stereo_camera_pkg/docs

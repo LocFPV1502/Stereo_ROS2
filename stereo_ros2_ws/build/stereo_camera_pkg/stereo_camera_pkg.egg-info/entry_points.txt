@@ -1,0 +1,6 @@
+[console_scripts]
+stereo_capture_node = stereo_camera_pkg.stereo_capture_node:main
+stereo_disparity_node = stereo_camera_pkg.stereo_disparity_node:main
+stereo_pointcloud_node = stereo_camera_pkg.stereo_pointcloud_node:main
+stereo_rectify_node = stereo_camera_pkg.stereo_rectify_node:main
+

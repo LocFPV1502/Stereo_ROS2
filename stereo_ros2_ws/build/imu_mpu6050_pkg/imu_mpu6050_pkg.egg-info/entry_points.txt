@@ -1,0 +1,3 @@
+[console_scripts]
+imu_serial_node = imu_mpu6050_pkg.imu_serial_node:main
+

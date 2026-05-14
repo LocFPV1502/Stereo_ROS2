@@ -1,0 +1,1 @@
+/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/src/stereo_camera_pkg/launch/stereo_visualization.launch.py

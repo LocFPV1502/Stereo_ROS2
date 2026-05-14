@@ -1,0 +1,27 @@
+imu_serial_node:
+  ros__parameters:
+    serial_port: /dev/ttyUSB0
+    baud_rate: 500000
+    frame_id: imu_link
+    publish_topic: /imu/data_raw
+
+    # allowed: host, device_sync
+    timestamp_mode: host
+
+    # MPU6050 config:
+    # accel ±4g  -> 8192 LSB/g
+    # gyro ±500 -> 65.5 LSB/(deg/s)
+    accel_scale_lsb_per_g: 8192.0
+    gyro_scale_lsb_per_dps: 65.5
+    gravity: 9.80665
+
+    log_interval_sec: 2.0
+
+    covariance_angular_velocity: 0.0004
+    covariance_linear_acceleration: 0.04
+
+imu_filter_madgwick:
+  ros__parameters:
+    use_mag: false
+    publish_tf: false
+    world_frame: enu

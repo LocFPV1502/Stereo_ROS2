@@ -1,0 +1,21 @@
+[0.521s] Invoking command in '/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg': PYTHONPATH=/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/build --no-deps symlink_data
+[0.680s] running develop
+[0.780s] running egg_info
+[0.780s] writing stereo_camera_pkg.egg-info/PKG-INFO
+[0.780s] writing dependency_links to stereo_camera_pkg.egg-info/dependency_links.txt
+[0.780s] writing entry points to stereo_camera_pkg.egg-info/entry_points.txt
+[0.780s] writing requirements to stereo_camera_pkg.egg-info/requires.txt
+[0.781s] writing top-level names to stereo_camera_pkg.egg-info/top_level.txt
+[0.781s] reading manifest file 'stereo_camera_pkg.egg-info/SOURCES.txt'
+[0.782s] writing manifest file 'stereo_camera_pkg.egg-info/SOURCES.txt'
+[0.783s] running build_ext
+[0.783s] Creating /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/python3.10/site-packages/stereo-camera-pkg.egg-link (link to .)
+[0.783s] Installing stereo_capture_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+[0.783s] Installing stereo_disparity_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+[0.784s] Installing stereo_pointcloud_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+[0.784s] Installing stereo_rectify_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/stereo_camera_pkg
+[0.784s] 
+[0.784s] Installed /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg
+[0.784s] running symlink_data
+[0.784s] symbolically linking /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/config/ekf_params.yaml -> /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/share/stereo_camera_pkg/config
+[0.807s] Invoked command in '/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg' returned '0': PYTHONPATH=/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/stereo_camera_pkg/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/stereo_camera_pkg/build --no-deps symlink_data

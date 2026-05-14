@@ -1,0 +1,17 @@
+[0.600s] Invoking command in '/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg': PYTHONPATH=/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/imu_mpu6050_pkg/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg/build --no-deps symlink_data
+[0.770s] running develop
+[0.877s] running egg_info
+[0.877s] writing imu_mpu6050_pkg.egg-info/PKG-INFO
+[0.877s] writing dependency_links to imu_mpu6050_pkg.egg-info/dependency_links.txt
+[0.877s] writing entry points to imu_mpu6050_pkg.egg-info/entry_points.txt
+[0.877s] writing requirements to imu_mpu6050_pkg.egg-info/requires.txt
+[0.877s] writing top-level names to imu_mpu6050_pkg.egg-info/top_level.txt
+[0.879s] reading manifest file 'imu_mpu6050_pkg.egg-info/SOURCES.txt'
+[0.880s] writing manifest file 'imu_mpu6050_pkg.egg-info/SOURCES.txt'
+[0.880s] running build_ext
+[0.880s] Creating /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/imu_mpu6050_pkg/lib/python3.10/site-packages/imu-mpu6050-pkg.egg-link (link to .)
+[0.881s] Installing imu_serial_node script to /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/imu_mpu6050_pkg/lib/imu_mpu6050_pkg
+[0.881s] 
+[0.881s] Installed /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg
+[0.881s] running symlink_data
+[0.909s] Invoked command in '/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg' returned '0': PYTHONPATH=/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg/prefix_override:/usr/lib/python3/dist-packages/colcon_core/task/python/colcon_distutils_commands:/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/install/imu_mpu6050_pkg/lib/python3.10/site-packages:${PYTHONPATH} /usr/bin/python3 -W ignore:setup.py install is deprecated -W ignore:easy_install command is deprecated setup.py develop --editable --build-directory /home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/build/imu_mpu6050_pkg/build --no-deps symlink_data
