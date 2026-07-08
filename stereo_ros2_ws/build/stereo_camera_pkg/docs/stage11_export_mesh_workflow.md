@@ -1,1 +1,0 @@
-/home/loc_nguyen/Stereo_ROS2/stereo_ros2_ws/src/stereo_camera_pkg/docs/stage11_export_mesh_workflow.md

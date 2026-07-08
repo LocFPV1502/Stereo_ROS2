@@ -1,3 +1,7 @@
+# -*- coding: utf-8 -*-
+# Launch file cho visualization toàn bộ pipeline + RViz2
+# Launch file for full pipeline visualization + RViz2
+
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
@@ -8,6 +12,14 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     pkg_share = FindPackageShare("stereo_camera_pkg")
+
+    # Đường dẫn mặc định tới file cấu hình phần cứng
+    # Default path to hardware configuration file
+    default_hardware_config = PathJoinSubstitution([
+        pkg_share,
+        "config",
+        "hardware_config.yaml",
+    ])
 
     default_calibration_file = PathJoinSubstitution([
         pkg_share,
@@ -46,29 +58,55 @@ def generate_launch_description():
     rviz_config = LaunchConfiguration("rviz_config")
 
     return LaunchDescription([
-        DeclareLaunchArgument("left_camera_index", default_value="6"),
-        DeclareLaunchArgument("right_camera_index", default_value="2"),
-        DeclareLaunchArgument("width", default_value="640"),
-        DeclareLaunchArgument("height", default_value="480"),
-        DeclareLaunchArgument("fps", default_value="30.0"),
-            DeclareLaunchArgument("use_grab_retrieve", default_value="true"),
-        DeclareLaunchArgument("calibration_file", default_value=default_calibration_file),
-        DeclareLaunchArgument("sync_slop", default_value="0.03"),
+        DeclareLaunchArgument(
+            "hardware_config_file",
+            default_value=default_hardware_config,
+            description="Đường dẫn tới file cấu hình phần cứng | Path to hardware configuration file",
+        ),
 
-        DeclareLaunchArgument("num_disparities", default_value="96"),
-        DeclareLaunchArgument("block_size", default_value="7"),
-        DeclareLaunchArgument("min_depth", default_value="0.3"),
-        DeclareLaunchArgument("max_depth", default_value="5.0"),
+        DeclareLaunchArgument(
+            "left_camera_index",
+            default_value="0",
+            description="OpenCV index camera trái | Left camera OpenCV index",
+        ),
+        DeclareLaunchArgument(
+            "right_camera_index",
+            default_value="2",
+            description="OpenCV index camera phải | Right camera OpenCV index",
+        ),
+        DeclareLaunchArgument("width", default_value="640", description="Độ rộng | Width"),
+        DeclareLaunchArgument("height", default_value="480", description="Độ cao | Height"),
+        DeclareLaunchArgument("fps", default_value="30.0", description="FPS"),
+        DeclareLaunchArgument(
+            "use_grab_retrieve",
+            default_value="true",
+            description="Dùng grab/retrieve | Use grab/retrieve",
+        ),
+        DeclareLaunchArgument(
+            "calibration_file",
+            default_value=default_calibration_file,
+            description="File hiệu chỉnh | Calibration file",
+        ),
+        DeclareLaunchArgument(
+            "sync_slop",
+            default_value="0.03",
+            description="Sync slop (giây) | Sync slop (seconds)",
+        ),
 
-        DeclareLaunchArgument("stride", default_value="2"),
-        DeclareLaunchArgument("use_color", default_value="true"),
-        DeclareLaunchArgument("max_points", default_value="200000"),
+        DeclareLaunchArgument("num_disparities", default_value="96", description="Số disparity | Number of disparities"),
+        DeclareLaunchArgument("block_size", default_value="7", description="Block size SGBM | SGBM block size"),
+        DeclareLaunchArgument("min_depth", default_value="0.3", description="Độ sâu tối thiểu | Min depth"),
+        DeclareLaunchArgument("max_depth", default_value="5.0", description="Độ sâu tối đa | Max depth"),
 
-        DeclareLaunchArgument("enable_rviz", default_value="true"),
-        DeclareLaunchArgument("enable_debug_tf", default_value="true"),
-        DeclareLaunchArgument("fixed_frame", default_value="map"),
-        DeclareLaunchArgument("camera_frame", default_value="left_camera_optical_frame"),
-        DeclareLaunchArgument("rviz_config", default_value=default_rviz_config),
+        DeclareLaunchArgument("stride", default_value="2", description="Stride pointcloud | Point cloud stride"),
+        DeclareLaunchArgument("use_color", default_value="true", description="Dùng màu RGB | Use RGB color"),
+        DeclareLaunchArgument("max_points", default_value="200000", description="Điểm tối đa | Max points"),
+
+        DeclareLaunchArgument("enable_rviz", default_value="true", description="Bật RViz2 | Enable RViz2"),
+        DeclareLaunchArgument("enable_debug_tf", default_value="true", description="Bật debug TF | Enable debug TF"),
+        DeclareLaunchArgument("fixed_frame", default_value="map", description="Fixed frame"),
+        DeclareLaunchArgument("camera_frame", default_value="left_camera_optical_frame", description="Camera frame"),
+        DeclareLaunchArgument("rviz_config", default_value=default_rviz_config, description="File config RViz | RViz config file"),
 
         Node(
             package="stereo_camera_pkg",

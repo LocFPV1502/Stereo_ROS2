@@ -1,0 +1,98 @@
+# ============================================================================
+# Central Parameters Reference / Tham chiếu tham số trung tâm
+# ============================================================================
+# File này tổng hợp các tham số có thể override từ hardware_config.yaml
+# This file aggregates parameters that can be overridden from hardware_config.yaml
+#
+# Cách sử dụng / Usage:
+#   ros2 launch stereo_camera_pkg stereo_pointcloud.launch.py \
+#     --ros-args --params-file $(ros2 pkg prefix stereo_camera_pkg)/share/stereo_camera_pkg/config/params.yaml
+#
+# Lưu ý / Note:
+#   - hardware_config.yaml là nguồn cấu hình phần cứng chính (primary hardware config source)
+#   - File này dùng để tham chiếu và override khi cần (use for reference and override when needed)
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Camera parameters (from hardware_config.yaml::camera)
+# ----------------------------------------------------------------------------
+stereo_capture_node:
+  ros__parameters:
+    # Camera indices - override từ hardware_config.yaml
+    # Camera indices - overridden from hardware_config.yaml
+    left_camera_index: 0
+    right_camera_index: 2
+
+    # Resolution
+    width: 640
+    height: 480
+    fps: 30.0
+
+    # Frame sync
+    use_grab_retrieve: true
+
+    # Frame IDs
+    frame_id_left: "left_camera_optical_frame"
+    frame_id_right: "right_camera_optical_frame"
+
+    # Calibration file path
+    calibration_file: ""  # Set via launch argument
+
+stereo_rectify_node:
+  ros__parameters:
+    calibration_file: ""  # Set via launch argument
+    sync_slop: 0.03
+    sync_queue_size: 10
+
+# ----------------------------------------------------------------------------
+# Disparity / Depth parameters
+# ----------------------------------------------------------------------------
+stereo_disparity_node:
+  ros__parameters:
+    calibration_file: ""  # Set via launch argument
+    sync_slop: 0.03
+
+    # SGBM parameters
+    # num_disparities PHẢI là bội của 16 / MUST be multiple of 16
+    num_disparities: 96
+    # block_size PHẢI là số lẻ, >= 3 / MUST be odd, >= 3
+    block_size: 7
+
+    # Depth range (meters)
+    min_depth: 0.3
+    max_depth: 5.0
+
+# ----------------------------------------------------------------------------
+# PointCloud parameters
+# ----------------------------------------------------------------------------
+stereo_pointcloud_node:
+  ros__parameters:
+    calibration_file: ""  # Set via launch argument
+    depth_topic: "/stereo/depth"
+    left_image_topic: "/stereo/left/image_rect"
+    points_topic: "/stereo/points"
+    sync_queue_size: 10
+    sync_slop: 0.03
+
+    min_depth: 0.3
+    max_depth: 5.0
+
+    # Downsampling
+    stride: 2  # stride=2 -> giảm 4x số điểm / reduces points 4x
+
+    # RGB
+    use_color: true
+
+    # Limit
+    max_points: 200000
+
+# ----------------------------------------------------------------------------
+# IMU parameters (from hardware_config.yaml::imu)
+# ----------------------------------------------------------------------------
+# IMU node thuộc package imu_mpu6050_pkg
+# IMU node belongs to imu_mpu6050_pkg
+imu_serial_node:
+  ros__parameters:
+    serial_port: "/dev/ttyUSB0"
+    baud_rate: 115200
+    timestamp_mode: "host"  # "host" | "device_sync"

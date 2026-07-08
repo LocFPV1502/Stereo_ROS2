@@ -14,10 +14,28 @@ from rclpy.qos import QoSProfile
 from cv_bridge import CvBridge
 from sensor_msgs.msg import Image, CameraInfo
 
+try:
+    from ament_index_python.packages import get_package_share_directory, PackageNotFoundError
+except ImportError:
+    get_package_share_directory = None
+    PackageNotFoundError = Exception
+
 
 def _matrix_data(value: Any) -> List[float]:
     if value is None:
         return []
+    if isinstance(value, dict):
+        return list(value.get("data", []))
+    if isinstance(value, list):
+        # Flatten nested lists (handles both [1,2,3] and [[1,2,3]] formats)
+        flattened = []
+        for item in value:
+            if isinstance(item, list):
+                flattened.extend(item)
+            else:
+                flattened.append(item)
+        return flattened
+    return []
     if isinstance(value, dict):
         return list(value.get("data", []))
     if isinstance(value, list):
@@ -61,6 +79,7 @@ class StereoCaptureNode(Node):
         self.declare_parameter("frame_id_right", "right_camera_optical_frame")
         self.declare_parameter("calibration_file", "")
         self.declare_parameter("use_grab_retrieve", True)
+        self.declare_parameter("pixel_format", "GREY")
 
         self.left_camera_index = int(self.get_parameter("left_camera_index").value)
         self.right_camera_index = int(self.get_parameter("right_camera_index").value)
@@ -71,6 +90,7 @@ class StereoCaptureNode(Node):
         self.frame_id_right = str(self.get_parameter("frame_id_right").value)
         self.calibration_file = str(self.get_parameter("calibration_file").value)
         self.use_grab_retrieve = bool(self.get_parameter("use_grab_retrieve").value)
+        self.pixel_format = str(self.get_parameter("pixel_format").value)
 
         qos = QoSProfile(depth=10)
 
@@ -81,8 +101,8 @@ class StereoCaptureNode(Node):
 
         self.bridge = CvBridge()
 
-        self.left_cap = cv2.VideoCapture(self.left_camera_index)
-        self.right_cap = cv2.VideoCapture(self.right_camera_index)
+        self.left_cap = cv2.VideoCapture(self.left_camera_index, cv2.CAP_V4L2)
+        self.right_cap = cv2.VideoCapture(self.right_camera_index, cv2.CAP_V4L2)
 
         if not self.left_cap.isOpened():
             self.get_logger().error(f"Cannot open left camera index={self.left_camera_index}")
@@ -118,6 +138,8 @@ class StereoCaptureNode(Node):
         )
 
     def _configure_camera(self, cap: cv2.VideoCapture, name: str) -> None:
+        fourcc = cv2.VideoWriter_fourcc(*self.pixel_format)
+        cap.set(cv2.CAP_PROP_FOURCC, fourcc)
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, float(self.width))
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, float(self.height))
         cap.set(cv2.CAP_PROP_FPS, float(self.fps))
@@ -128,7 +150,8 @@ class StereoCaptureNode(Node):
 
         self.get_logger().info(
             f"{name} camera configured: "
-            f"actual_width={actual_width:.0f}, actual_height={actual_height:.0f}, actual_fps={actual_fps:.2f}"
+            f"actual_width={actual_width:.0f}, actual_height={actual_height:.0f}, "
+            f"actual_fps={actual_fps:.2f}, pixel_format={self.pixel_format}"
         )
 
     def _make_default_camera_info(self, frame_id: str) -> CameraInfo:
@@ -202,12 +225,30 @@ class StereoCaptureNode(Node):
 
         return 0.121628
 
+    def _resolve_calibration_file(self, path: str) -> str:
+        path = os.path.expanduser(os.path.expandvars(str(path)))
+        candidates = []
+        if os.path.isabs(path):
+            candidates.append(path)
+        else:
+            candidates.append(os.path.abspath(path))
+            if get_package_share_directory:
+                try:
+                    package_share = get_package_share_directory("stereo_camera_pkg")
+                    candidates.append(os.path.join(package_share, path))
+                except PackageNotFoundError:
+                    pass
+        for candidate in candidates:
+            if os.path.exists(candidate):
+                return candidate
+        return candidates[0]
+
     def _load_calibration_if_available(self) -> None:
         if not self.calibration_file:
             self.get_logger().warn("No calibration_file parameter provided. Using default CameraInfo.")
             return
 
-        calib_path = os.path.expanduser(self.calibration_file)
+        calib_path = self._resolve_calibration_file(self.calibration_file)
 
         if not os.path.exists(calib_path):
             self.get_logger().warn(

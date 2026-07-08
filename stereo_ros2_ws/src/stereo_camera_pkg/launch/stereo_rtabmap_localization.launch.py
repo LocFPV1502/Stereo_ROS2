@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Launch file cho RTAB-Map localization mode
+# Launch file for RTAB-Map localization mode
 
 import os
 
@@ -13,6 +16,15 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     package_name = "stereo_camera_pkg"
+    package_share = FindPackageShare(package_name)
+
+    # Đường dẫn mặc định tới file cấu hình phần cứng
+    # Default path to hardware configuration file
+    default_hardware_config = PathJoinSubstitution([
+        package_share,
+        "config",
+        "hardware_config.yaml",
+    ])
 
     left_camera_index = LaunchConfiguration("left_camera_index")
     right_camera_index = LaunchConfiguration("right_camera_index")
@@ -171,46 +183,85 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            DeclareLaunchArgument("left_camera_index", default_value="6"),
-            DeclareLaunchArgument("right_camera_index", default_value="2"),
-            DeclareLaunchArgument("width", default_value="640"),
-            DeclareLaunchArgument("height", default_value="480"),
-            DeclareLaunchArgument("fps", default_value="15.0"),
-            DeclareLaunchArgument("use_grab_retrieve", default_value="true"),
-            DeclareLaunchArgument("calibration_file", default_value=default_calibration_file),
-            DeclareLaunchArgument("sync_slop", default_value="0.05"),
+            DeclareLaunchArgument(
+                "hardware_config_file",
+                default_value=default_hardware_config,
+                description="Đường dẫn tới file cấu hình phần cứng | Path to hardware configuration file",
+            ),
 
-            DeclareLaunchArgument("base_frame", default_value="base_link"),
-            DeclareLaunchArgument("camera_frame", default_value="left_camera_optical_frame"),
-            DeclareLaunchArgument("right_camera_frame", default_value="right_camera_optical_frame"),
+            DeclareLaunchArgument(
+                "left_camera_index",
+                default_value="0",
+                description="OpenCV index camera trái | Left camera OpenCV index",
+            ),
+            DeclareLaunchArgument(
+                "right_camera_index",
+                default_value="2",
+                description="OpenCV index camera phải | Right camera OpenCV index",
+            ),
+            DeclareLaunchArgument("width", default_value="640", description="Độ rộng | Width"),
+            DeclareLaunchArgument("height", default_value="480", description="Độ cao | Height"),
+            DeclareLaunchArgument("fps", default_value="15.0", description="FPS"),
+            DeclareLaunchArgument(
+                "use_grab_retrieve",
+                default_value="true",
+                description="Dùng grab/retrieve | Use grab/retrieve",
+            ),
+            DeclareLaunchArgument(
+                "calibration_file",
+                default_value=default_calibration_file,
+                description="File hiệu chỉnh | Calibration file",
+            ),
+            DeclareLaunchArgument(
+                "sync_slop",
+                default_value="0.05",
+                description="Sync slop (giây) | Sync slop (seconds)",
+            ),
 
-            DeclareLaunchArgument("camera_tf_x", default_value="0.0"),
-            DeclareLaunchArgument("camera_tf_y", default_value="0.0"),
-            DeclareLaunchArgument("camera_tf_z", default_value="0.0"),
-            DeclareLaunchArgument("camera_tf_roll", default_value="-1.57079632679"),
-            DeclareLaunchArgument("camera_tf_pitch", default_value="0.0"),
-            DeclareLaunchArgument("camera_tf_yaw", default_value="-1.57079632679"),
-            DeclareLaunchArgument("stereo_baseline", default_value="0.121628"),
+            DeclareLaunchArgument("base_frame", default_value="base_link", description="Base frame"),
+            DeclareLaunchArgument(
+                "camera_frame",
+                default_value="left_camera_optical_frame",
+                description="Camera frame trái | Left camera frame",
+            ),
+            DeclareLaunchArgument(
+                "right_camera_frame",
+                default_value="right_camera_optical_frame",
+                description="Camera frame phải | Right camera frame",
+            ),
+
+            DeclareLaunchArgument("camera_tf_x", default_value="0.0", description="Camera TF X"),
+            DeclareLaunchArgument("camera_tf_y", default_value="0.0", description="Camera TF Y"),
+            DeclareLaunchArgument("camera_tf_z", default_value="0.0", description="Camera TF Z"),
+            DeclareLaunchArgument("camera_tf_roll", default_value="-1.57079632679", description="Camera TF roll"),
+            DeclareLaunchArgument("camera_tf_pitch", default_value="0.0", description="Camera TF pitch"),
+            DeclareLaunchArgument("camera_tf_yaw", default_value="-1.57079632679", description="Camera TF yaw"),
+            DeclareLaunchArgument(
+                "stereo_baseline",
+                default_value="0.121628",
+                description="Khoảng cách baseline stereo (m) | Stereo baseline distance (m)",
+            ),
 
             DeclareLaunchArgument(
                 "database_path",
                 default_value=os.path.join(
                     os.path.expanduser("~"), ".ros", "rtabmap_stereo_mapping.db"
                 ),
+                description="Đường dẫn DB | Database path",
             ),
-            DeclareLaunchArgument("rtabmap_viz", default_value="true"),
-            DeclareLaunchArgument("rviz", default_value="false"),
-            DeclareLaunchArgument("approx_sync", default_value="true"),
-            DeclareLaunchArgument("queue_size", default_value="30"),
-            DeclareLaunchArgument("sync_queue_size", default_value="30"),
+            DeclareLaunchArgument("rtabmap_viz", default_value="true", description="Bật RTAB-Map viz | Enable RTAB-Map viz"),
+            DeclareLaunchArgument("rviz", default_value="false", description="Bật RViz | Enable RViz"),
+            DeclareLaunchArgument("approx_sync", default_value="true", description="Approx sync"),
+            DeclareLaunchArgument("queue_size", default_value="30", description="Queue size"),
+            DeclareLaunchArgument("sync_queue_size", default_value="30", description="Sync queue size"),
 
-            DeclareLaunchArgument("vis_min_inliers", default_value="15"),
-            DeclareLaunchArgument("vis_max_features", default_value="1000"),
-            DeclareLaunchArgument("kp_max_features", default_value="1000"),
+            DeclareLaunchArgument("vis_min_inliers", default_value="15", description="Vis min inliers"),
+            DeclareLaunchArgument("vis_max_features", default_value="1000", description="Vis max features"),
+            DeclareLaunchArgument("kp_max_features", default_value="1000", description="KP max features"),
 
-            DeclareLaunchArgument("use_imu", default_value="false"),
-            DeclareLaunchArgument("imu_topic", default_value="/imu/data"),
-            DeclareLaunchArgument("wait_imu_to_init", default_value="true"),
+            DeclareLaunchArgument("use_imu", default_value="false", description="Dùng IMU | Use IMU"),
+            DeclareLaunchArgument("imu_topic", default_value="/imu/data", description="Chủ đề IMU | IMU topic"),
+            DeclareLaunchArgument("wait_imu_to_init", default_value="true", description="Chờ IMU init | Wait for IMU init"),
 
             stereo_capture_node,
             stereo_rectify_node,

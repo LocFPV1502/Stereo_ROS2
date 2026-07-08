@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Launch file cho RTAB-Map SLAM (capture + rectify + RTAB-Map)
+# Launch file for RTAB-Map SLAM (capture + rectify + RTAB-Map)
 
 import os
 
@@ -15,6 +18,15 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     pkg_share = get_package_share_directory('stereo_camera_pkg')
+    package_share = FindPackageShare('stereo_camera_pkg')
+
+    # Đường dẫn mặc định tới file cấu hình phần cứng
+    # Default path to hardware configuration file
+    default_hardware_config = PathJoinSubstitution([
+        package_share,
+        'config',
+        'hardware_config.yaml',
+    ])
 
     default_calibration_file = os.path.join(
         pkg_share,
@@ -117,6 +129,7 @@ def generate_launch_description():
             'stereo': 'true',
 
             # Frame IDs: tuyệt đối KHÔNG có dấu "/" ở đầu
+            # Frame IDs: absolutely NO leading "/"
             'frame_id': base_frame,
             'map_frame_id': 'map',
             'odom_frame_id': 'odom',
@@ -129,7 +142,7 @@ def generate_launch_description():
 
             # Odom topic.
             # Dùng "odom" để tránh bị nhầm thành frame "/odom".
-            # Trong namespace root, topic này vẫn tương ứng /odom.
+            # Use "odom" to avoid confusion with frame "/odom".
             'odom_topic': 'odom',
 
             # Sync
@@ -149,32 +162,50 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        DeclareLaunchArgument('left_camera_index', default_value='6'),
-        DeclareLaunchArgument('right_camera_index', default_value='2'),
-        DeclareLaunchArgument('width', default_value='640'),
-        DeclareLaunchArgument('height', default_value='480'),
-        DeclareLaunchArgument('fps', default_value='30.0'),
-        DeclareLaunchArgument('calibration_file', default_value=default_calibration_file),
-        DeclareLaunchArgument('sync_slop', default_value='0.03'),
+        DeclareLaunchArgument(
+            'hardware_config_file',
+            default_value=default_hardware_config,
+            description='Đường dẫn tới file cấu hình phần cứng | Path to hardware configuration file',
+        ),
 
-        DeclareLaunchArgument('base_frame', default_value='base_link'),
-        DeclareLaunchArgument('camera_frame', default_value='left_camera_optical_frame'),
-        DeclareLaunchArgument('enable_camera_tf', default_value='true'),
+        DeclareLaunchArgument(
+            'left_camera_index',
+            default_value='0',
+            description='OpenCV index camera trái | Left camera OpenCV index',
+        ),
+        DeclareLaunchArgument(
+            'right_camera_index',
+            default_value='2',
+            description='OpenCV index camera phải | Right camera OpenCV index',
+        ),
+        DeclareLaunchArgument('width', default_value='640', description='Độ rộng | Width'),
+        DeclareLaunchArgument('height', default_value='480', description='Độ cao | Height'),
+        DeclareLaunchArgument('fps', default_value='30.0', description='FPS'),
+        DeclareLaunchArgument(
+            'calibration_file',
+            default_value=default_calibration_file,
+            description='File hiệu chỉnh | Calibration file',
+        ),
+        DeclareLaunchArgument('sync_slop', default_value='0.03', description='Sync slop'),
 
-        DeclareLaunchArgument('camera_tf_x', default_value='0.0'),
-        DeclareLaunchArgument('camera_tf_y', default_value='0.0'),
-        DeclareLaunchArgument('camera_tf_z', default_value='0.0'),
-        DeclareLaunchArgument('camera_tf_roll', default_value='-1.57079632679'),
-        DeclareLaunchArgument('camera_tf_pitch', default_value='0.0'),
-        DeclareLaunchArgument('camera_tf_yaw', default_value='-1.57079632679'),
+        DeclareLaunchArgument('base_frame', default_value='base_link', description='Base frame'),
+        DeclareLaunchArgument('camera_frame', default_value='left_camera_optical_frame', description='Camera frame'),
+        DeclareLaunchArgument('enable_camera_tf', default_value='true', description='Bật camera TF | Enable camera TF'),
 
-        DeclareLaunchArgument('rtabmap_viz', default_value='true'),
-        DeclareLaunchArgument('rviz', default_value='false'),
-        DeclareLaunchArgument('delete_db_on_start', default_value='true'),
-        DeclareLaunchArgument('approx_sync', default_value='true'),
-        DeclareLaunchArgument('queue_size', default_value='10'),
-        DeclareLaunchArgument('sync_queue_size', default_value='10'),
-        DeclareLaunchArgument('database_path', default_value='~/.ros/rtabmap_stereo.db'),
+        DeclareLaunchArgument('camera_tf_x', default_value='0.0', description='Camera TF X'),
+        DeclareLaunchArgument('camera_tf_y', default_value='0.0', description='Camera TF Y'),
+        DeclareLaunchArgument('camera_tf_z', default_value='0.0', description='Camera TF Z'),
+        DeclareLaunchArgument('camera_tf_roll', default_value='-1.57079632679', description='Camera TF roll'),
+        DeclareLaunchArgument('camera_tf_pitch', default_value='0.0', description='Camera TF pitch'),
+        DeclareLaunchArgument('camera_tf_yaw', default_value='-1.57079632679', description='Camera TF yaw'),
+
+        DeclareLaunchArgument('rtabmap_viz', default_value='true', description='Bật RTAB-Map viz | Enable RTAB-Map viz'),
+        DeclareLaunchArgument('rviz', default_value='false', description='Bật RViz | Enable RViz'),
+        DeclareLaunchArgument('delete_db_on_start', default_value='true', description='Xóa DB khi khởi động | Delete DB on start'),
+        DeclareLaunchArgument('approx_sync', default_value='true', description='Đồng bộ xấp xỉ | Approximate sync'),
+        DeclareLaunchArgument('queue_size', default_value='10', description='Kích thước queue | Queue size'),
+        DeclareLaunchArgument('sync_queue_size', default_value='10', description='Sync queue size'),
+        DeclareLaunchArgument('database_path', default_value='~/.ros/rtabmap_stereo.db', description='Đường dẫn DB | Database path'),
 
         stereo_capture_node,
         stereo_rectify_node,

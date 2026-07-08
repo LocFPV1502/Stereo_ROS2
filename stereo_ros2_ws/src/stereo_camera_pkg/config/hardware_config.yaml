@@ -1,0 +1,67 @@
+# ============================================================================
+# Hardware Configuration for Stereo_ROS2
+# Cấu hình phần cứng cho hệ thống Stereo Vision
+# ============================================================================
+# File này tập trung toàn bộ tham số phần cứng để dễ dàng chuyển đổi
+# giữa các platform (Jetson, Raspberry Pi, QCS8550, PC).
+# This file centralizes all hardware parameters for easy switching
+# between platforms (Jetson, Raspberry Pi, QCS8550, PC).
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Camera Configuration / Cấu hình Camera
+# ----------------------------------------------------------------------------
+camera:
+  # Loại camera: webcam | realsense | zed | custom
+  # Camera type: webcam | realsense | zed | custom
+  type: webcam
+
+  # OpenCV device index cho camera trái / OpenCV device index for left camera
+  left_index: 2
+
+  # OpenCV device index cho camera phải / OpenCV device index for right camera
+  right_index: 6
+
+  # Hệ số thu nhỏ độ phân giải / Resolution downscale factor
+  # Giá trị: 0.5 (giảm 4x), 0.75 (giảm ~2x), 1.0 (nguyên bản)
+  # Values: 0.5 (4x reduction), 0.75 (~2x reduction), 1.0 (original)
+  downscale_factor: 1.0
+
+  # Bật/tắt tăng tốc GPU cho các thao tác xử lý ảnh
+  # Enable/disable GPU acceleration for image processing operations
+  use_gpu: false
+
+  # Chế độ GPU riêng cho chip Qualcomm QCS8550 (Adreno + Hexagon DSP)
+  # Dedicated GPU mode for Qualcomm QCS8550 SoC (Adreno + Hexagon DSP)
+  qcs8550_gpu_mode: false
+
+# ----------------------------------------------------------------------------
+# IMU Configuration / Cấu hình IMU
+# ----------------------------------------------------------------------------
+imu:
+  # Loại IMU: mpu6050 | pixhawk | bno055 | custom
+  # IMU type: mpu6050 | pixhawk | bno055 | custom
+  type: mpu6050
+
+  # Cổng serial kết nối IMU / Serial port for IMU connection
+  port: /dev/ttyUSB0
+
+  # Tốc độ baud của cổng serial / Serial port baud rate
+  baudrate: 115200
+
+# ----------------------------------------------------------------------------
+# Platform-specific defaults / Cấu hình mặc định theo nền tảng
+# (Tham khảo - không được load tự động, dùng để copy/override)
+# Reference only - not auto-loaded, use for copy/override)
+# ----------------------------------------------------------------------------
+# platform_defaults:
+#   # Raspberry Pi 4 / Jetson Nano (CPU only)
+#   rpi_jetson:
+#     camera.downscale_factor: 0.75
+#     camera.use_gpu: false
+#
+#   # Jetson Orin / QCS8550 (GPU available)
+#   jetson_orin_qcs8550:
+#     camera.downscale_factor: 1.0
+#     camera.use_gpu: true
+#     camera.qcs8550_gpu_mode: true  # only for QCS8550
