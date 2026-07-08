@@ -1,0 +1,48 @@
+# Build artifacts
+stereo_ros2_ws/build/
+stereo_ros2_ws/install/
+stereo_ros2_ws/log/
+*.db
+
+# Cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Runtime outputs
+exports/
+reports/
+runtime_logs/
+db/
+
+# Virtual envs
+open3d_venv/
+.venv/
+
+# Git
+.git/
+.gitignore
+.gitmodules
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.code-workspace
+
+# Backups
+*_backup*/
+*.bak
+
+# Zip / archives
+*.zip
+
+# Deployment scripts (not needed in image)
+deploy_to_remote.sh
+DOCKER_DEPLOY.md
+AGENTS.md

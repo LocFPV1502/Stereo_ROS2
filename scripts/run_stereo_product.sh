@@ -28,6 +28,7 @@ SYNC_QUEUE_SIZE="${SYNC_QUEUE_SIZE:-30}"
 USE_GRAB_RETRIEVE="${USE_GRAB_RETRIEVE:-true}"
 APPROX_SYNC="${APPROX_SYNC:-true}"
 WAIT_IMU_TO_INIT="${WAIT_IMU_TO_INIT:-true}"
+SYNC_SLOP="${SYNC_SLOP:-0.12}"
 O3D_PY="${O3D_PY:-$PROJECT_DIR/open3d_venv/bin/python}"
 RAW_CLOUD="${RAW_CLOUD:-$PROJECT_DIR/exports/raw_clouds/room_raw.ply}"
 CLEAN_CLOUD="${CLEAN_CLOUD:-$PROJECT_DIR/exports/clean_clouds/room_clean_voxel003.ply}"
@@ -134,12 +135,13 @@ ros2 launch stereo_camera_pkg stereo_rtabmap_mapping.launch.py \\
   delete_db_on_start:=$delete_db \\
   approx_sync:=$APPROX_SYNC \\
   queue_size:=$QUEUE_SIZE \\
-  sync_queue_size:=$SYNC_QUEUE_SIZE \\
-  stereo_baseline:=$STEREO_BASELINE \\
-  $imu_args \\
-  rtabmap_viz:=$RTABMAP_VIZ \\
-  rviz:=$RVIZ \\
-  2>&1 | tee '$LOG_DIR/mapping_$TS.log'"
+sync_queue_size:=$SYNC_QUEUE_SIZE \\
+   sync_slop:=$SYNC_SLOP \\
+   stereo_baseline:=$STEREO_BASELINE \\
+   $imu_args \\
+   rtabmap_viz:=$RTABMAP_VIZ \\
+   rviz:=$RVIZ \\
+   2>&1 | tee '$LOG_DIR/mapping_$TS.log'"
 }
 
 make_loc(){
@@ -156,14 +158,15 @@ ros2 launch stereo_camera_pkg stereo_rtabmap_localization.launch.py \\
   database_path:=$DB_PATH \\
   approx_sync:=$APPROX_SYNC \\
   queue_size:=$QUEUE_SIZE \\
-  sync_queue_size:=$SYNC_QUEUE_SIZE \\
-  stereo_baseline:=$STEREO_BASELINE \\
-  use_imu:=true \\
-  imu_topic:=$IMU_TOPIC \\
-  wait_imu_to_init:=$WAIT_IMU_TO_INIT \\
-  rtabmap_viz:=$RTABMAP_VIZ \\
-  rviz:=$RVIZ \\
-  2>&1 | tee '$LOG_DIR/localization_$TS.log'"
+sync_queue_size:=$SYNC_QUEUE_SIZE \\
+   sync_slop:=$SYNC_SLOP \\
+   stereo_baseline:=$STEREO_BASELINE \\
+   use_imu:=true \\
+   imu_topic:=$IMU_TOPIC \\
+   wait_imu_to_init:=$WAIT_IMU_TO_INIT \\
+   rtabmap_viz:=$RTABMAP_VIZ \\
+   rviz:=$RVIZ \\
+   2>&1 | tee '$LOG_DIR/localization_$TS.log'"
 }
 
 make_monitor(){
@@ -252,6 +255,60 @@ show_logs(){
     tail -n 80 "$f" || true
     echo
   done
+}
+
+make_postprocess(){
+  local session_name="$1"
+  local db_path="$2"
+  export_dir="$PROJECT_DIR/exports"
+  timestamp="$3"
+  
+  echo "[INFO] Post-processing mapping session: $session_name"
+  
+  # Create export directories
+  mkdir -p "$export_dir/raw_clouds" "$export_dir/clean_clouds" "$export_dir/meshes"
+  
+  # Extract point cloud from database
+  echo "[INFO] Extracting point cloud from database..."
+  rtabmap-export --cloud "$db_path"
+  default_exported_cloud="${db_path%.*}_cloud.ply"
+  
+  if [ -f "$default_exported_cloud" ]; then
+    raw_cloud="$export_dir/raw_clouds/raw_${timestamp}.ply"
+    mv "$default_exported_cloud" "$raw_cloud"
+    echo "-> Extracted raw cloud: $raw_cloud"
+  else
+    echo "[ERROR] Failed to export point cloud from database"
+    return 1
+  fi
+  
+  # Clean point cloud
+  echo "[INFO] Cleaning point cloud..."
+  clean_cloud="$export_dir/clean_clouds/clean_${timestamp}.ply"
+  "$O3D_PY" tools/open3d_clean_pointcloud.py \
+    --input "$raw_cloud" \
+    --output "$clean_cloud" \
+    --voxel-size 0.03 \
+    --remove-outliers true \
+    --nb-neighbors 20 \
+    --std-ratio 2.0 \
+    --estimate-normals true \
+    --normal-radius 0.15 \
+    --normal-max-nn 30
+  echo "-> Cleaned cloud: $clean_cloud"
+  
+  # Create mesh
+  echo "[INFO] Creating 3D mesh..."
+  mesh_file="$export_dir/meshes/mesh_${timestamp}.ply"
+  "$O3D_PY" tools/open3d_mesh_reconstruct.py \
+    --input "$clean_cloud" \
+    --output "$mesh_file" \
+    --method poisson \
+    --poisson-depth 8 \
+    --density-quantile 0.03
+  echo "-> Generated mesh: $mesh_file"
+  
+  echo "[INFO] Post-processing complete for session: $session_name"
 }
 
 mesh(){

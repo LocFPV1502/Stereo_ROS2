@@ -1,0 +1,55 @@
+# ============================================================
+# Stereo_ROS2 - Docker Compose
+# ============================================================
+
+services:
+  stereo:
+    image: stereo_ros2:latest
+    container_name: stereo_ros2
+
+    environment:
+      - DISPLAY=${DISPLAY:-:0}
+      - QT_X11_NO_MITSHM=1
+      - LEFT_INDEX=${LEFT_INDEX:-}
+      - RIGHT_INDEX=${RIGHT_INDEX:-}
+      - USE_IMU=${USE_IMU:-false}
+      - SERIAL_PORT=${SERIAL_PORT:-/dev/ttyUSB0}
+      - BAUD_RATE=${BAUD_RATE:-500000}
+      - IMU_TOPIC=${IMU_TOPIC:-/imu/data}
+      - TIMESTAMP_MODE=${TIMESTAMP_MODE:-host}
+      - FPS=${FPS:-15.0}
+      - STEREO_BASELINE=${STEREO_BASELINE:-0.121628}
+      - VOXEL_SIZE=${VOXEL_SIZE:-0.03}
+      - POISSON_DEPTH=${POISSON_DEPTH:-8}
+      - DENSITY_QUANTILE=${DENSITY_QUANTILE:-0.03}
+      # Quality tuning
+      - VIS_MIN_INLIERS=${VIS_MIN_INLIERS:-8}
+      - VIS_MAX_FEATURES=${VIS_MAX_FEATURES:-1600}
+      - KP_MAX_FEATURES=${KP_MAX_FEATURES:-2000}
+      - REG_STRATEGY=${REG_STRATEGY:-1}
+
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./exports:/home/ros/Stereo_ROS2/exports
+      - ./reports:/home/ros/Stereo_ROS2/reports
+      - ./runtime_logs:/home/ros/Stereo_ROS2/runtime_logs
+      - ./db:/home/ros/.ros
+
+    devices:
+      - /dev/video0:/dev/video0
+      - /dev/video1:/dev/video1
+      - /dev/video2:/dev/video2
+      - /dev/video3:/dev/video3
+      - /dev/video4:/dev/video4
+      - /dev/video5:/dev/video5
+      - /dev/video6:/dev/video6
+      - /dev/video7:/dev/video7
+      - /dev/video8:/dev/video8
+      - /dev/video9:/dev/video9
+      - ${SERIAL_PORT:-/dev/ttyUSB0}:${SERIAL_PORT:-/dev/ttyUSB0}
+
+    privileged: true
+    network_mode: host
+    stdin_open: true
+    tty: true
+    command: ${CMD:-check}
